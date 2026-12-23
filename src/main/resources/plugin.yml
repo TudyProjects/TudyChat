@@ -5,7 +5,7 @@ api-version: '26.4.1'
 softdepend: [Essentials, EssentialsChat]
 description: Sohbette oyuncu adına tıklama aksiyonu ve @bahsetme sistemi.
 authors:
-  - TudySMP
+  - tudy314
 commands:
   mentiontoggle:
     description: Sohbette senden bahsedilme bildirimlerini açar veya kapatır.

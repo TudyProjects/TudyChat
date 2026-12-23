@@ -1,0 +1,27 @@
+# TudyChat Mesaj Yapılandırması
+# type: CHAT | ACTIONBAR | TITLE
+
+messages:
+  only-players:
+    type: CHAT
+    text: "<gray>Bu komut sadece oyuncular tarafından kullanılabilir.</gray>"
+
+  no-permission:
+    type: CHAT
+    text: "<gray>Bu komutu kullanmak için yetkin yok.</gray>"
+
+  mentioned:
+    type: ACTIONBAR
+    text: "<white><sender></white> <gray>senden bahsetti.</gray>"
+
+  mentions-enabled:
+    type: ACTIONBAR
+    text: "<gray>Bahsetme bildirimleri <aqua>açıldı</aqua>.</gray>"
+
+  mentions-disabled:
+    type: ACTIONBAR
+    text: "<gray>Bahsetme bildirimleri <white>kapatıldı</white>.</gray>"
+
+  reloaded:
+    type: CHAT
+    text: "<gray>TudyChat yapılandırması ve mesajları yenilendi.</gray>"

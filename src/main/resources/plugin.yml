@@ -1,0 +1,20 @@
+name: TudyChat
+version: '${version}'
+main: com.tudysmp.tudychat.TudyChatPlugin
+api-version: '26.4.1'
+softdepend: [Essentials, EssentialsChat]
+description: Sohbette oyuncu adına tıklama aksiyonu ve @bahsetme sistemi.
+authors:
+  - TudySMP
+commands:
+  mentiontoggle:
+    description: Sohbette senden bahsedilme bildirimlerini açar veya kapatır.
+    aliases: [bahsetme]
+    usage: /mentiontoggle
+  tudychat:
+    description: TudyChat yönetim komutu.
+    usage: /tudychat reload
+permissions:
+  tudychat.admin:
+    description: TudyChat reload yetkisi.
+    default: op

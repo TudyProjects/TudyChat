@@ -1,0 +1,26 @@
+# TudyChat Yapılandırması (MiniMessage formatı desteklenir)
+
+storage:
+  type: sqlite
+  file: "data/tudychat.db"
+
+chat-click:
+  enabled: true
+  # SUGGEST_COMMAND -> komutu sohbet kutusuna yazar (örn: /msg <player> )
+  # RUN_COMMAND     -> komutu doğrudan çalıştırır (örn: /tpa <player>)
+  action: "SUGGEST_COMMAND"
+  command: "/msg <player> "
+  hover-text: "<gray>Özel mesaj göndermek için tıkla</gray>"
+
+mentions:
+  enabled: true
+  highlight-format: "<aqua>@<player></aqua>"
+  sound: "ENTITY_EXPERIENCE_ORB_PICKUP"
+  volume: 0.7
+  pitch: 1.4
+
+# Otomatik Güncelleme (GitHub Releases)
+auto-update: false
+update-checker:
+  enabled: true
+  github-repo: "TudyProjects/TudyChat"

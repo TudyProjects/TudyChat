@@ -1,0 +1,31 @@
+# TudyChat Messages (English)
+# type: CHAT | ACTIONBAR | TITLE
+
+messages:
+  only-players:
+    type: CHAT
+    text: "<gray>This command can only be used by players.</gray>"
+
+  no-permission:
+    type: CHAT
+    text: "<gray>You do not have permission to use this command.</gray>"
+
+  chat-hover:
+    type: CHAT
+    text: "<gray>Click to send a private message</gray>"
+
+  mentioned:
+    type: ACTIONBAR
+    text: "<white><sender></white> <gray>mentioned you in chat.</gray>"
+
+  mentions-enabled:
+    type: ACTIONBAR
+    text: "<gray>Mention notifications <aqua>enabled</aqua>.</gray>"
+
+  mentions-disabled:
+    type: ACTIONBAR
+    text: "<gray>Mention notifications <white>disabled</white>.</gray>"
+
+  reloaded:
+    type: CHAT
+    text: "<gray>TudyChat configuration and messages reloaded.</gray>"

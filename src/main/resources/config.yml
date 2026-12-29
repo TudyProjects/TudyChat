@@ -1,16 +1,13 @@
-# TudyChat Yapılandırması (MiniMessage formatı desteklenir)
-
-storage:
-  type: sqlite
-  file: "data/tudychat.db"
+# TudyChat Configuration
+# Language: en (English) | tr (Türkçe)
+locale: en
 
 chat-click:
   enabled: true
-  # SUGGEST_COMMAND -> komutu sohbet kutusuna yazar (örn: /msg <player> )
-  # RUN_COMMAND     -> komutu doğrudan çalıştırır (örn: /tpa <player>)
-  action: "SUGGEST_COMMAND"
+  # SUGGEST_COMMAND or RUN_COMMAND
+  action: SUGGEST_COMMAND
   command: "/msg <player> "
-  hover-text: "<gray>Özel mesaj göndermek için tıkla</gray>"
+  hover-text: "<gray>Click to send a private message</gray>"
 
 mentions:
   enabled: true
@@ -19,7 +16,7 @@ mentions:
   volume: 0.7
   pitch: 1.4
 
-# Otomatik Güncelleme (GitHub Releases)
+# Automatic Updates (GitHub Releases)
 auto-update: false
 update-checker:
   enabled: true

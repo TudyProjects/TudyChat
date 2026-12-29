@@ -1,8 +1,7 @@
 package com.tudysmp.tudychat;
 
 import com.tudysmp.tudychat.service.MessageService;
-import com.tudysmp.tudychat.storage.StorageFactory;
-import com.tudysmp.tudychat.storage.StorageProvider;
+import com.tudysmp.tudychat.util.UpdateChecker;
 import io.papermc.paper.chat.ChatRenderer;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
@@ -24,6 +23,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -31,10 +31,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -43,9 +41,8 @@ public final class TudyChatPlugin extends JavaPlugin implements TabExecutor, Lis
     private static final Pattern MENTION_PATTERN = Pattern.compile("@([a-zA-Z0-9_]{3,16})");
     private static final PlainTextComponentSerializer PLAIN = PlainTextComponentSerializer.plainText();
 
-    private StorageProvider storageProvider;
     private MessageService messageService;
-    private final Map<UUID, Boolean> mentionStates = new ConcurrentHashMap<>();
+    private NamespacedKey mentionsKey;
 
     @Override
     public void onEnable() {
@@ -53,11 +50,8 @@ public final class TudyChatPlugin extends JavaPlugin implements TabExecutor, Lis
         getConfig().options().copyDefaults(true);
         saveConfig();
 
+        this.mentionsKey = new NamespacedKey(this, "mentions_enabled");
         this.messageService = new MessageService(this);
-        this.storageProvider = StorageFactory.create(this, "data/tudychat.db");
-        storageProvider.init()
-                .thenCompose(v -> storageProvider.loadAll())
-                .thenAccept(mentionStates::putAll);
 
         getServer().getPluginManager().registerEvents(this, this);
 
@@ -69,25 +63,23 @@ public final class TudyChatPlugin extends JavaPlugin implements TabExecutor, Lis
             }
         }
 
-                new com.tudysmp.tudychat.util.UpdateChecker(this).checkAsync();
-getComponentLogger().info(Component.text("TudyChat başarıyla yüklendi! (Depolama: SQLite)", NamedTextColor.AQUA));
-    }
-
-    @Override
-    public void onDisable() {
-        if (storageProvider != null) {
-            storageProvider.shutdown();
-        }
+        new UpdateChecker(this).checkAsync();
+        getComponentLogger().info(Component.text("TudyChat enabled!", NamedTextColor.AQUA));
     }
 
     public boolean isMentionsEnabled(UUID uuid) {
-        return mentionStates.getOrDefault(uuid, true);
+        Player player = Bukkit.getPlayer(uuid);
+        if (player == null) return true;
+        Byte val = player.getPersistentDataContainer().get(mentionsKey, PersistentDataType.BYTE);
+        return val == null || val != 0;
     }
 
     public boolean toggleMentions(UUID uuid) {
         boolean next = !isMentionsEnabled(uuid);
-        mentionStates.put(uuid, next);
-        storageProvider.saveMentionState(uuid, next);
+        Player player = Bukkit.getPlayer(uuid);
+        if (player != null && player.isOnline()) {
+            player.getPersistentDataContainer().set(mentionsKey, PersistentDataType.BYTE, (byte) (next ? 1 : 0));
+        }
         return next;
     }
 
@@ -95,7 +87,7 @@ getComponentLogger().info(Component.text("TudyChat başarıyla yüklendi! (Depol
     public void onAsyncChat(AsyncChatEvent event) {
         Player sender = event.getPlayer();
 
-        // 1. Mentions (@oyuncu)
+        // 1. Mentions (@player)
         if (getConfig().getBoolean("mentions.enabled", true)) {
             String plain = PLAIN.serialize(event.message());
             Matcher matcher = MENTION_PATTERN.matcher(plain);
@@ -136,7 +128,8 @@ getComponentLogger().info(Component.text("TudyChat başarıyla yüklendi! (Depol
             String actionType = getConfig().getString("chat-click.action", "SUGGEST_COMMAND").trim().toUpperCase(Locale.ROOT);
             String rawCommand = getConfig().getString("chat-click.command", "/msg <player> ")
                     .replace("<player>", sender.getName());
-            String hoverRaw = getConfig().getString("chat-click.hover-text", "<gray>Özel mesaj göndermek için tıkla</gray>");
+            String hoverRaw = messageService.getRawText("chat-hover",
+                    getConfig().getString("chat-click.hover-text", "<gray>Click to send a private message</gray>"));
 
             ClickEvent clickEvent = "RUN_COMMAND".equals(actionType)
                     ? ClickEvent.runCommand(rawCommand)
@@ -152,7 +145,6 @@ getComponentLogger().info(Component.text("TudyChat başarıyla yüklendi! (Depol
                 String name = source.getName();
                 String displayPlain = PLAIN.serialize(sourceDisplayName).trim();
 
-                // Apply click/hover to the sender's username in the rendered chat line
                 Component result = rendered.replaceText(TextReplacementConfig.builder()
                         .match(Pattern.compile(Pattern.quote(name), Pattern.CASE_INSENSITIVE))
                         .once()
@@ -167,7 +159,6 @@ getComponentLogger().info(Component.text("TudyChat başarıyla yüklendi! (Depol
                             .build());
                 }
 
-                // Fallback: if the rendered line still has no clickEvent anywhere (e.g. legacy format), attach to the rendered component
                 if (!hasClickEvent(result)) {
                     result = result.clickEvent(clickEvent).hoverEvent(hoverEvent);
                 }
@@ -177,28 +168,35 @@ getComponentLogger().info(Component.text("TudyChat başarıyla yüklendi! (Depol
     }
 
     private boolean hasClickEvent(Component component) {
-        if (component.clickEvent() != null) {
-            return true;
-        }
+        if (component.clickEvent() != null) return true;
         for (Component child : component.children()) {
-            if (hasClickEvent(child)) {
-                return true;
-            }
+            if (hasClickEvent(child)) return true;
         }
         return false;
     }
 
     private void playMentionSound(Player player) {
+        if (!isChatSoundsEnabled(player.getUniqueId())) return;
         String soundName = getConfig().getString("mentions.sound", "ENTITY_EXPERIENCE_ORB_PICKUP");
-        if (soundName == null || soundName.isBlank()) {
-            return;
-        }
+        if (soundName == null || soundName.isBlank()) return;
         String normalized = soundName.trim().toLowerCase(Locale.ROOT).replace('_', '.');
         Sound sound = Registry.SOUNDS.get(NamespacedKey.minecraft(normalized));
         if (sound != null) {
             float vol = (float) getConfig().getDouble("mentions.volume", 0.7);
             float pitch = (float) getConfig().getDouble("mentions.pitch", 1.4);
             player.playSound(player.getLocation(), sound, vol, pitch);
+        }
+    }
+
+    private boolean isChatSoundsEnabled(UUID uuid) {
+        org.bukkit.plugin.Plugin settings = Bukkit.getPluginManager().getPlugin("TudySettings");
+        if (settings == null || !settings.isEnabled()) return true;
+        try {
+            java.lang.reflect.Method m = settings.getClass().getMethod("isChatSoundsEnabled", UUID.class);
+            Object res = m.invoke(settings, uuid);
+            return !(res instanceof Boolean b) || b;
+        } catch (ReflectiveOperationException ignored) {
+            return true;
         }
     }
 
@@ -220,7 +218,7 @@ getComponentLogger().info(Component.text("TudyChat başarıyla yüklendi! (Depol
                 messageService.send(sender, "reloaded");
                 return true;
             }
-            sender.sendMessage(messageService.parse("<gray>Kullanım: <white>/tudychat reload</white></gray>"));
+            sender.sendMessage(messageService.parse("<gray>Usage: <white>/tudychat reload</white></gray>"));
             return true;
         }
 

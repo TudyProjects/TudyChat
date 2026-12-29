@@ -10,6 +10,10 @@ messages:
     type: CHAT
     text: "<gray>Bu komutu kullanmak için yetkin yok.</gray>"
 
+  chat-hover:
+    type: CHAT
+    text: "<gray>Özel mesaj göndermek için tıkla</gray>"
+
   mentioned:
     type: ACTIONBAR
     text: "<white><sender></white> <gray>senden bahsetti.</gray>"
